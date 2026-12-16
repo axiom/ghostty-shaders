@@ -68,39 +68,6 @@ vec3 cottage(vec3 sky, vec2 p, float r)
     return sky;
 }
 
-vec3 textHalo(vec2 coord, vec3 bg, vec3 art)
-{
-    const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-    float scene = dot(art, luma);
-    float text = 0.0;
-    float ink = 0.0;
-    float peak = 0.0;
-    // Blur the glyph mask, but use the strongest stroke for contrast so
-    // antialiased edges don't cast shadows around already readable text.
-    // Stagger the taps to cover a wider Gaussian without skipping thin strokes.
-    for (int y = -6; y <= 6; ++y) {
-        for (int x = -6 + (y & 1); x <= 6; x += 2) {
-            vec2 d = vec2(x, y);
-            vec2 tap = clamp(coord + d, vec2(0.5), iResolution.xy - 0.5);
-            vec4 sampleColor = texture(iChannel0, tap / iResolution.xy);
-            float delta = length(sampleColor.rgb - bg * sampleColor.a);
-            if (delta > peak) {
-                peak = delta;
-                text = dot(sampleColor.rgb, luma) / max(sampleColor.a, 0.001);
-            }
-            ink += smoothstep(0.006, 0.08, delta) * exp(-0.08 * dot(d, d));
-        }
-    }
-    float blackContrast = (text + 0.05) / 0.05;
-    float whiteContrast = 1.05 / (text + 0.05);
-    bool useWhite = whiteContrast > blackContrast;
-    // Dark strokes need only a fraction of full white to reach 4.5:1.
-    float opacity = useWhite ? 4.5 * (text + 0.05) - 0.05 : 0.95;
-    float contrast = (max(text, scene) + 0.05) / (min(text, scene) + 0.05);
-    float halo = (1.0 - exp(-0.48 * ink)) * (1.0 - smoothstep(2.5, 4.5, contrast));
-    return mix(art, vec3(useWhite ? 1.0 : 0.0), opacity * halo);
-}
-
 void mainImage(out vec4 fragColor, in vec2 fragCoord)
 {
     vec4 src = texture(iChannel0, fragCoord / iResolution.xy);
@@ -148,7 +115,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float snow = 0.36 * snowfall(uv, 17.0, t * 6.0) + 0.59 * snowfall(uv + 43.0, 31.0, t * 13.0);
     sky = mix(sky, frost, snow);
     vec3 art = pow((sky + 0.055) / 1.055, vec3(2.4));
-    if (blank > 0.0 && (p.y < 80.0 || snow > 0.0))
-        art = textHalo(fragCoord, bg, art);
     fragColor = vec4(mix(src.rgb, art * src.a, strength * blank), src.a);
 }
