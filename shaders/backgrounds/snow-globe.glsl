@@ -71,9 +71,8 @@ vec3 cottage(vec3 sky, vec2 p, float r)
 vec3 textHalo(vec2 coord, vec3 bg, vec3 art)
 {
     const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-    float base = dot(bg, luma);
     float scene = dot(art, luma);
-    float direction = sign(scene - base);
+    float text = 0.0;
     float ink = 0.0;
     float peak = 0.0;
     // Blur the glyph mask, but use the strongest stroke for contrast so
@@ -84,15 +83,22 @@ vec3 textHalo(vec2 coord, vec3 bg, vec3 art)
             vec2 d = vec2(x, y);
             vec2 tap = clamp(coord + d, vec2(0.5), iResolution.xy - 0.5);
             vec4 sampleColor = texture(iChannel0, tap / iResolution.xy);
-            float delta = direction * dot(sampleColor.rgb - bg * sampleColor.a, luma);
-            peak = max(peak, delta);
+            float delta = length(sampleColor.rgb - bg * sampleColor.a);
+            if (delta > peak) {
+                peak = delta;
+                text = dot(sampleColor.rgb, luma) / max(sampleColor.a, 0.001);
+            }
             ink += smoothstep(0.006, 0.08, delta) * exp(-0.08 * dot(d, d));
         }
     }
-    float text = base + direction * peak;
+    float blackContrast = (text + 0.05) / 0.05;
+    float whiteContrast = 1.05 / (text + 0.05);
+    bool useWhite = whiteContrast > blackContrast;
+    // Dark strokes need only a fraction of full white to reach 4.5:1.
+    float opacity = useWhite ? 4.5 * (text + 0.05) - 0.05 : 0.95;
     float contrast = (max(text, scene) + 0.05) / (min(text, scene) + 0.05);
     float halo = (1.0 - exp(-0.48 * ink)) * (1.0 - smoothstep(2.5, 4.5, contrast));
-    return mix(art, bg, 0.95 * halo);
+    return mix(art, vec3(useWhite ? 1.0 : 0.0), opacity * halo);
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord)
