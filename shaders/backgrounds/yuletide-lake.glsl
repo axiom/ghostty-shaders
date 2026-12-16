@@ -32,16 +32,32 @@ float flakes(vec2 p, float size, float t, float fall, float depth)
     return (0.35 + 0.65 * r) * (1.0 - smoothstep(0.15, 0.15 + size * 0.046, length(d)));
 }
 
+// Smooth noise along the curtain, with uneven spacing between folds.
+float curtain(float x)
+{
+    float i = floor(x);
+    vec2 k = vec2(i, i + 1.0);
+    vec2 v = fract(k * 0.1031);
+    v *= v + 33.33;
+    v = fract(v * (v + v));
+    return mix(v.x, v.y, smoothstep(0.0, 1.0, fract(x)));
+}
+
 vec3 aurora(vec3 sky, vec2 p, float t)
 {
-    float u = p.x * 0.024 + t * 0.12;
-    float bend = sin(u) + 0.36 * sin(2.7 * u - t * 0.31);
-    float h = p.y - 122.0 - 24.0 * bend;
-    float ray = p.x + 0.18 * h + 8.0 * bend;
-    float folds = 0.64 + 0.22 * sin(0.31 * ray) + 0.14 * sin(1.24 * ray + t * 0.4);
-    float veil = smoothstep(-12.0, 8.0, h) * exp(-max(h, 0.0) / 44.0);
-    vec3 tint = mix(vec3(0.07, 0.87, 0.63), vec3(0.52, 0.29, 0.91), smoothstep(0.0, 58.0, h));
-    return mix(sky, tint, 0.21 * veil * folds);
+    float u = p.x * 0.012;
+    float swell = curtain(u - 0.23 * t);
+    float flow = u + 0.48 * swell + 0.15 * sin(3.7 * u + 0.52 * t);
+    float fold = curtain(2.7 * flow + 0.39 * t);
+    float h = p.y - 86.0 - 50.0 * swell - 22.0 * fold;
+    float wisp = curtain(8.0 * flow - 0.65 * t + 0.012 * h * (fold - 0.5));
+    float veil = smoothstep(-15.0, 7.0, h) * exp(-max(h, 0.0) / (32.0 + 39.0 * wisp));
+    float pulse = 0.48 + 0.32 * fold + 0.20 * wisp;
+    float blue = smoothstep(0.21, 0.84, curtain(flow + 0.31 * t + 5.0));
+    vec3 tint = mix(vec3(0.07, 0.91, 0.61), vec3(0.14, 0.49, 1.0), blue);
+    float pink = smoothstep(6.0, 62.0, h + 35.0 * curtain(1.8 * flow - 0.27 * t));
+    tint = mix(tint, vec3(1.0, 0.28, 0.71), pink);
+    return mix(sky, tint, 0.26 * veil * pulse);
 }
 
 vec3 shore(vec3 sky, vec2 p, float t)
@@ -86,7 +102,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     vec2 uv = fragCoord / scale;
     float t = speed * iTime;
     float snow = 0.25 * flakes(uv, 17.0, t, 6.0, 0.6)
-               + 0.44 * flakes(uv + 43.0, 31.0, t, 13.0, 1.0);
+        + 0.44 * flakes(uv + 43.0, 31.0, t, 13.0, 1.0);
     float day = smoothstep(0.35, 0.7, iBackgroundColor.g);
     vec3 frost = mix(vec3(0.86, 0.95, 1), vec3(0.13, 0.39, 0.64), day);
     vec2 p = uv - vec2(0, 34);

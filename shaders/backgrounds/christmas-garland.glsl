@@ -32,6 +32,18 @@ float flakes(vec2 p, float size, float t, float fall, float depth)
     return (0.35 + 0.65 * r) * (1.0 - smoothstep(0.15, 0.15 + size * 0.046, length(d)));
 }
 
+// Crossfade between three eight-second string-light programs.
+float stringLight(float socket, float phase, float t)
+{
+    float cycle = mod(t, 24.0);
+    float chase = smoothstep(-0.35, 0.92, cos(0.7854 * socket - 3.2 * t));
+    float alternate = smoothstep(-0.55, 0.55, sin(3.14 * t) * (1.0 - 2.0 * mod(socket, 2.0)));
+    float sparkle = smoothstep(-0.6, 0.85, sin((2.0 + phase * 2.0) * t + phase * 37.0));
+    float pattern = mix(chase, alternate, smoothstep(7.0, 8.0, cycle));
+    pattern = mix(pattern, sparkle, smoothstep(15.0, 16.0, cycle));
+    return 0.23 + 0.77 * mix(pattern, chase, smoothstep(23.0, 24.0, cycle));
+}
+
 vec3 garland(vec3 sky, vec2 p, float t, float breeze)
 {
     float id = floor(p.x / 40.0);
@@ -46,9 +58,9 @@ vec3 garland(vec3 sky, vec2 p, float t, float breeze)
     float phase = seed(vec2(socket, 5));
     vec2 bulb = vec2(mod(p.x, 10.0) - 5.0, y - 1.0);
     vec3 tint = phase < 0.33 ? vec3(1, 0.21, 0.19) : phase < 0.66 ? vec3(0.24, 0.95, 0.69)
-                                                               : vec3(1, 0.74, 0.24);
+                                                                  : vec3(1, 0.74, 0.24);
     float d = dot(bulb, bulb);
-    float pulse = 0.8 + 0.2 * sin(t * 1.7 + phase * 37.0);
+    float pulse = stringLight(socket, phase, t);
     sky = mix(sky, tint, pulse * (0.58 * exp(-0.6 * d) + 0.22 * exp(-0.042 * d)));
 
     float drop = 13.0 + 20.0 * r + 19.0 * smoothstep(0.68, 0.96, r);
@@ -91,7 +103,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     vec2 uv = fragCoord / scale;
     float t = speed * iTime;
     float snow = 0.25 * flakes(uv, 17.0, t, 6.0, 0.6)
-               + 0.44 * flakes(uv + 43.0, 31.0, t, 13.0, 1.0);
+        + 0.44 * flakes(uv + 43.0, 31.0, t, 13.0, 1.0);
     float day = smoothstep(0.35, 0.7, iBackgroundColor.g);
     vec3 frost = mix(vec3(0.86, 0.95, 1), vec3(0.13, 0.39, 0.64), day);
     vec3 sky = mix(iBackgroundColor, frost, snow * mix(0.35, 1.0, smoothstep(0.0, 38.0, uv.y)));
