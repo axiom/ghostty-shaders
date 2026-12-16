@@ -1,21 +1,35 @@
 // Snow Globe at dusk. Keep the village low behind the prompt.
 const float strength = 1.0;
 const float speed = 1.0;
-const float village = 0.16;
+const float village = 0.09;
 
 float seed(vec2 id)
 {
     return fract(52.982 * fract(dot(id, vec2(0.06711, 0.00584))));
 }
 
-float snowfall(vec2 p, float size, float t)
+// Travel between wind offsets, pausing between gusts. Both depths share the weather.
+float wind(float t)
 {
-    p += vec2(-0.27 * t + 2.0 * sin(t * 0.21), t);
+    float cycle = t / 14.0;
+    float n = floor(cycle);
+    float start = 0.04 + 0.16 * seed(vec2(n, 9));
+    float progress = smoothstep(start, start + 0.5 + 0.25 * seed(vec2(n, 4)), fract(cycle));
+    return 270.0 * (mix(seed(vec2(n, 2)), seed(vec2(n + 1.0, 2)), progress) - 0.5);
+}
+
+float flakes(vec2 p, float size, float t, float fall, float depth)
+{
+    // Each falling row catches the gust at a different time.
+    p.y += t * fall;
+    float lag = seed(vec2(floor(p.y / size), size));
+    p.x -= depth * wind(t - 2.8 * lag) + 0.09 * fall * t;
     vec2 cell = floor(p / size);
     float r = seed(cell);
-    vec2 offset = vec2(fract(r * 43.0), fract(r * 17.0)) - 0.5;
-    offset.x += 0.15 * sin(t * 0.27 + r * 23.0);
-    vec2 d = mod(p, size) - size * (0.5 + 0.67 * offset);
+    vec2 offset = fract(r * vec2(43, 17)) - 0.5;
+    float sway = seed(cell.yx + 13.0);
+    offset.x += 0.32 * sin(t * (0.7 + 1.8 * sway) + r * 23.0);
+    vec2 d = mod(p, size) - size * (0.5 + vec2(0.54, 0.67) * offset);
     return (0.35 + 0.65 * r) * (1.0 - smoothstep(0.15, 0.15 + size * 0.046, length(d)));
 }
 
@@ -23,7 +37,7 @@ vec3 fir(vec3 sky, vec2 p, float height, bool festive, float t)
 {
     float x = abs(p.x);
     float down = height - p.y;
-    if (x > height * 0.42 || p.y < 0.0)
+    if (x > height * 0.42 || (!festive && p.y < 0.0))
         return sky;
     if (x < height * 0.045 && p.y < height * 0.2)
         sky = vec3(0.25, 0.17, 0.19);
@@ -93,28 +107,31 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
 
         float tree = floor(0.82 * iResolution.x / scale);
         float lot = floor((p.x - tree + 21.0) / 42.0);
-        vec2 local = vec2(p.x - tree - lot * 42.0, p.y - 7.0);
+        float center = tree + lot * 42.0;
+        vec2 local = vec2(p.x - center, p.y);
         float r = seed(vec2(lot, 3));
         if (lot != 0.0 && r < 0.35)
             scene = fir(scene, local, 24.0 + 42.0 * r, false, t);
         else if (lot != 0.0) {
             scene = cottage(scene, local, r);
             vec2 window = abs(vec2(abs(local.x) - 6.0, local.y - 6.0));
+            bool lit = center * scale > iResolution.x * (2.0 / 3.0);
             if (window.x <= 2.0 && window.y <= 2.0 && min(window.x, window.y) > 0.0)
-                scene = vec3(1, 0.76, 0.27);
-            scene = mix(scene, vec3(1, 0.59, 0.18), 0.26 * exp(-0.09 * dot(window, window)));
+                scene = lit ? vec3(1, 0.76, 0.27) : vec3(0.04, 0.08, 0.14);
+            if (lit)
+                scene = mix(scene, vec3(1, 0.59, 0.18), 0.26 * exp(-0.09 * dot(window, window)));
         }
-        float drift = 8.0 + 2.0 * sin(p.x * 0.084);
-        if (p.y <= drift)
-            scene = p.y > drift - 2.0 ? vec3(0.88, 0.95, 1) : vec3(0.59, 0.75, 0.91);
+        if (fragCoord.y < 2.0)
+            scene = vec3(0.59, 0.75, 0.91);
         sky = mix(sky, scene, village);
-        if (lot == 0.0 && p.y > drift) {
-            vec3 festive = fir(sky, local, 55.0, true, t);
+        if (lot == 0.0 && fragCoord.y >= 2.0) {
+            vec3 festive = fir(sky, local - vec2(0, 7), 55.0, true, t);
             float glow = smoothstep(0.45, 0.85, max(festive.r, festive.g) - min(festive.r, festive.b));
             sky = mix(sky, festive, 0.42 + 0.34 * glow);
         }
     }
-    float snow = 0.36 * snowfall(uv, 17.0, t * 6.0) + 0.59 * snowfall(uv + 43.0, 31.0, t * 13.0);
+    float snow = 0.36 * flakes(uv, 17.0, t, 6.0, 0.6)
+               + 0.59 * flakes(uv + 43.0, 31.0, t, 13.0, 1.0);
     sky = mix(sky, frost, snow * mix(0.3, 1.0, smoothstep(8.0, 45.0, uv.y)));
     vec3 art = pow((sky + 0.055) / 1.055, vec3(2.4));
     fragColor = vec4(mix(src.rgb, art * src.a, strength * blank), src.a);

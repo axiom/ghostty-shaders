@@ -10,24 +10,27 @@ float seed(vec2 id)
 // Travel between wind offsets, pausing between gusts. Both depths share the weather.
 float wind(float t)
 {
-    float cycle = t / 6.0;
+    float cycle = t / 14.0;
     float n = floor(cycle);
-    float start = 0.08 + 0.32 * seed(vec2(n, 9));
-    float progress = smoothstep(start, start + 0.32 + 0.24 * seed(vec2(n, 4)), fract(cycle));
-    return 48.0 * (mix(seed(vec2(n, 2)), seed(vec2(n + 1.0, 2)), progress) - 0.5);
+    float start = 0.04 + 0.16 * seed(vec2(n, 9));
+    float progress = smoothstep(start, start + 0.5 + 0.25 * seed(vec2(n, 4)), fract(cycle));
+    return 270.0 * (mix(seed(vec2(n, 2)), seed(vec2(n + 1.0, 2)), progress) - 0.5);
 }
 
-float flakes(vec2 p, float size, float t, float drift)
+float flakes(vec2 p, float size, float t, float fall, float depth)
 {
-    p += vec2(-drift - 0.09 * t, t);
+    // Each falling row catches the gust at a different time.
+    p.y += t * fall;
+    float lag = seed(vec2(floor(p.y / size), size));
+    p.x -= depth * wind(t - 2.8 * lag) + 0.09 * fall * t;
     vec2 cell = floor(p / size);
     float r = seed(cell);
     vec2 offset = fract(r * vec2(43, 17)) - 0.5;
-    offset.x += 0.15 * sin(t * 0.22 + r * 23.0);
-    vec2 d = mod(p, size) - size * (0.5 + 0.67 * offset);
+    float sway = seed(cell.yx + 13.0);
+    offset.x += 0.32 * sin(t * (0.7 + 1.8 * sway) + r * 23.0);
+    vec2 d = mod(p, size) - size * (0.5 + vec2(0.54, 0.67) * offset);
     return (0.35 + 0.65 * r) * (1.0 - smoothstep(0.15, 0.15 + size * 0.046, length(d)));
 }
-
 
 vec3 aurora(vec3 sky, vec2 p, float t)
 {
@@ -76,9 +79,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float scale = max(1.0, min(iResolution.y, iResolution.x) / 250.0);
     vec2 uv = fragCoord / scale;
     float t = speed * iTime;
-    float drift = wind(t);
-    float snow = 0.25 * flakes(uv, 17.0, t * 6.0, 0.6 * drift)
-               + 0.44 * flakes(uv + 43.0, 31.0, t * 13.0, drift);
+    float snow = 0.25 * flakes(uv, 17.0, t, 6.0, 0.6)
+               + 0.44 * flakes(uv + 43.0, 31.0, t, 13.0, 1.0);
     float day = smoothstep(0.35, 0.7, iBackgroundColor.g);
     vec3 frost = mix(vec3(0.86, 0.95, 1), vec3(0.13, 0.39, 0.64), day);
     vec2 p = uv - vec2(0, 34);
