@@ -217,6 +217,14 @@
       "description": "Christmas Eve. Jump the cursor a few lines to send Santa swooping over the snowy rooftops."
     },
     {
+      "shaders": ["christmas-garland", "cursor_santa"],
+      "description": "Twinkling garland and glowing ornaments frame Santa's flight across the Christmas lights."
+    },
+    {
+      "shaders": ["yuletide-lake", "cursor_santa"],
+      "description": "Send Santa soaring beneath the colorful northern lights above a snowy Christmas lake."
+    },
+    {
       "shaders": ["night-watch", "afterglow"],
       "description": "A warm lighthouse beam and a soft halo. The scanlines bow slightly while the letters stay straight."
     },
