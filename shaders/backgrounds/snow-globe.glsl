@@ -68,6 +68,26 @@ vec3 cottage(vec3 sky, vec2 p, float r)
     return sky;
 }
 
+vec4 terminalPixel(vec2 coord)
+{
+    return texture(iChannel0, clamp(coord, vec2(0.5), iResolution.xy - 0.5) / iResolution.xy);
+}
+
+bool isBackground(vec2 coord, vec3 bg)
+{
+    vec4 pixel = terminalPixel(coord);
+    return length(pixel.rgb - bg * pixel.a) <= 0.006;
+}
+
+bool thinStroke(vec2 coord, vec3 bg)
+{
+    // A narrow stroke returns to background on both sides along at least
+    // one axis. A solid panel edge only returns to background on one side.
+    vec2 span = vec2(4.0, 0.0);
+    return (isBackground(coord - span, bg) && isBackground(coord + span, bg))
+        || (isBackground(coord - span.yx, bg) && isBackground(coord + span.yx, bg));
+}
+
 vec3 textHalo(vec2 coord, vec3 bg, vec3 art)
 {
     const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
@@ -81,9 +101,11 @@ vec3 textHalo(vec2 coord, vec3 bg, vec3 art)
     for (int y = -6; y <= 6; ++y) {
         for (int x = -6 + (y & 1); x <= 6; x += 2) {
             vec2 d = vec2(x, y);
-            vec2 tap = clamp(coord + d, vec2(0.5), iResolution.xy - 0.5);
-            vec4 sampleColor = texture(iChannel0, tap / iResolution.xy);
+            vec2 tap = coord + d;
+            vec4 sampleColor = terminalPixel(tap);
             float delta = length(sampleColor.rgb - bg * sampleColor.a);
+            if (delta <= 0.006 || !thinStroke(tap, bg))
+                continue;
             if (delta > peak) {
                 peak = delta;
                 text = dot(sampleColor.rgb, luma) / max(sampleColor.a, 0.001);
@@ -97,7 +119,7 @@ vec3 textHalo(vec2 coord, vec3 bg, vec3 art)
     // Dark strokes need only a fraction of full white to reach 4.5:1.
     float opacity = useWhite ? 4.5 * (text + 0.05) - 0.05 : 0.95;
     float contrast = (max(text, scene) + 0.05) / (min(text, scene) + 0.05);
-    float halo = (1.0 - exp(-0.48 * ink)) * (1.0 - smoothstep(2.5, 4.5, contrast));
+    float halo = (1.0 - exp(-0.48 * ink)) * (1.0 - smoothstep(1.5, 3.0, contrast));
     return mix(art, vec3(useWhite ? 1.0 : 0.0), opacity * halo);
 }
 
