@@ -1,5 +1,11 @@
 {
   "shaders": {
+    "christmas-garland": {
+      "title": "Christmas Garland",
+      "category": "backgrounds",
+      "description": "Fairy lights chase across a string of glowing glass ornaments.",
+      "animated": true
+    },
     "firefly": {
       "title": "Firefly",
       "category": "backgrounds",
@@ -69,7 +75,7 @@
     "snow-globe": {
       "title": "Snow Globe",
       "category": "backgrounds",
-      "description": "Snow drifts over a village of candlelit cottages and a Christmas tree.",
+      "description": "Gusts of snow sweep past candlelit cottages and a twinkling Christmas tree.",
       "animated": true
     },
     "survey": {
@@ -83,6 +89,12 @@
       "category": "backgrounds",
       "description": "An isometric mosaic.",
       "animated": false
+    },
+    "yuletide-lake": {
+      "title": "Yuletide Lake",
+      "category": "backgrounds",
+      "description": "Northern lights dance above a lake reflecting Christmas trees.",
+      "animated": true
     },
     "cursor_blaze": {
       "title": "Cursor Blaze",
@@ -203,6 +215,14 @@
     {
       "shaders": ["snow-globe", "cursor_santa"],
       "description": "Christmas Eve. Jump the cursor a few lines to send Santa swooping over the snowy rooftops."
+    },
+    {
+      "shaders": ["christmas-garland", "cursor_santa"],
+      "description": "Twinkling garland and glowing ornaments frame Santa's flight across the Christmas lights."
+    },
+    {
+      "shaders": ["yuletide-lake", "cursor_santa"],
+      "description": "Send Santa soaring beneath the colorful northern lights above a snowy Christmas lake."
     },
     {
       "shaders": ["night-watch", "afterglow"],
