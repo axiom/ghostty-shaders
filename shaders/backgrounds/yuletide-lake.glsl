@@ -53,7 +53,10 @@ vec3 shore(vec3 sky, vec2 p, float t)
     float down = height - p.y;
     float tier = down / (height * 0.21);
     float width = down * 0.21 + height * 0.08 * fract(tier);
-    if (down >= 0.0 && abs(x) < width) {
+    float trunk = floor(2.0 + height * 0.08);
+    if (p.y < trunk && abs(x) <= floor(height * 0.04))
+        sky = mix(sky, vec3(0.45, 0.28, 0.20), 0.48);
+    if (p.y >= trunk && down >= 0.0 && abs(x) < width) {
         sky = mix(sky, vec3(0.03, 0.26, 0.29), 0.26 + 0.34 * fract(tier));
         if (r > 0.42) {
             float wire = down - 1.6 * cos(x * 0.28);
@@ -66,7 +69,10 @@ vec3 shore(vec3 sky, vec2 p, float t)
     if (r > 0.72) {
         vec2 q = abs(vec2(x, down + 1.0));
         float star = q.x + q.y + 3.0 * min(q.x, q.y);
-        sky = mix(sky, vec3(1, 0.82, 0.42), 0.52 * exp(-0.38 * star) + 0.18 * exp(-0.05 * dot(q, q)));
+        float flash = smoothstep(0.93, 1.0, sin(t * (0.8 + 0.5 * seed(vec2(id, 3))) + id * 2.4));
+        float rays = (0.52 + 0.17 * flash) * exp(-(0.38 - 0.16 * flash) * star);
+        float halo = (0.18 + 0.12 * flash) * exp(-0.05 * dot(q, q));
+        sky = mix(sky, vec3(1, 0.82, 0.42), rays + halo);
     }
     return sky;
 }

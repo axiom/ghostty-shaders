@@ -1,7 +1,7 @@
 // Snow Globe at dusk. Keep the village low behind the prompt.
 const float strength = 1.0;
 const float speed = 1.0;
-const float village = 0.09;
+const float village = 0.16;
 
 float seed(vec2 id)
 {
@@ -37,7 +37,7 @@ vec3 fir(vec3 sky, vec2 p, float height, bool festive, float t)
 {
     float x = abs(p.x);
     float down = height - p.y;
-    if (x > height * 0.42 || (!festive && p.y < 0.0))
+    if (x > height * 0.42 || p.y < 0.0)
         return sky;
     if (x < height * 0.045 && p.y < height * 0.2)
         sky = vec3(0.25, 0.17, 0.19);
@@ -59,7 +59,11 @@ vec3 fir(vec3 sky, vec2 p, float height, bool festive, float t)
     if (festive) {
         float y = abs(down + 2.0);
         float star = x + y + 2.0 * min(x, y);
-        sky = mix(sky, vec3(1, 0.81, 0.28), star <= 4.0 ? 1.0 : 0.32 * exp(-0.025 * (x * x + y * y)));
+        float flash = smoothstep(0.93, 1.0, sin(t + 0.6 * sin(0.37 * t)));
+        float halo = (0.32 + 0.28 * flash) * exp(-0.025 * (x * x + y * y));
+        float rays = flash * exp(-0.26 * max(star - 4.0, 0.0));
+        vec3 gold = vec3(1, 0.81 + 0.16 * flash, 0.28);
+        sky = mix(sky, gold, star <= 4.0 ? 1.0 : max(halo, rays));
     }
     return sky;
 }
@@ -107,25 +111,23 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
 
         float tree = floor(0.82 * iResolution.x / scale);
         float lot = floor((p.x - tree + 21.0) / 42.0);
-        float center = tree + lot * 42.0;
-        vec2 local = vec2(p.x - center, p.y);
+        vec2 local = vec2(p.x - tree - lot * 42.0, p.y - 7.0);
         float r = seed(vec2(lot, 3));
         if (lot != 0.0 && r < 0.35)
             scene = fir(scene, local, 24.0 + 42.0 * r, false, t);
         else if (lot != 0.0) {
             scene = cottage(scene, local, r);
             vec2 window = abs(vec2(abs(local.x) - 6.0, local.y - 6.0));
-            bool lit = center * scale > iResolution.x * (2.0 / 3.0);
             if (window.x <= 2.0 && window.y <= 2.0 && min(window.x, window.y) > 0.0)
-                scene = lit ? vec3(1, 0.76, 0.27) : vec3(0.04, 0.08, 0.14);
-            if (lit)
-                scene = mix(scene, vec3(1, 0.59, 0.18), 0.26 * exp(-0.09 * dot(window, window)));
+                scene = vec3(1, 0.76, 0.27);
+            scene = mix(scene, vec3(1, 0.59, 0.18), 0.26 * exp(-0.09 * dot(window, window)));
         }
-        if (fragCoord.y < 2.0)
-            scene = vec3(0.59, 0.75, 0.91);
+        float drift = 8.0 + 2.0 * sin(p.x * 0.084);
+        if (p.y <= drift)
+            scene = p.y > drift - 2.0 ? vec3(0.88, 0.95, 1) : vec3(0.59, 0.75, 0.91);
         sky = mix(sky, scene, village);
-        if (lot == 0.0 && fragCoord.y >= 2.0) {
-            vec3 festive = fir(sky, local - vec2(0, 7), 55.0, true, t);
+        if (lot == 0.0 && p.y > drift) {
+            vec3 festive = fir(sky, local, 55.0, true, t);
             float glow = smoothstep(0.45, 0.85, max(festive.r, festive.g) - min(festive.r, festive.b));
             sky = mix(sky, festive, 0.42 + 0.34 * glow);
         }

@@ -51,7 +51,7 @@ vec3 garland(vec3 sky, vec2 p, float t, float breeze)
     float pulse = 0.8 + 0.2 * sin(t * 1.7 + phase * 37.0);
     sky = mix(sky, tint, pulse * (0.58 * exp(-0.6 * d) + 0.22 * exp(-0.042 * d)));
 
-    float drop = 12.0 + 18.0 * r;
+    float drop = 13.0 + 20.0 * r + 19.0 * smoothstep(0.68, 0.96, r);
     float radius = 5.0 + 3.0 * fract(13.0 * r);
     float anchor = 10.0 + 6.0 * cos((id * 40.0 + 20.0) * 0.03927);
     float h = p.y - anchor;
@@ -63,13 +63,21 @@ vec3 garland(vec3 sky, vec2 p, float t, float breeze)
         sky = mix(sky, gold, 0.38 * (1.0 - smoothstep(width, width + 0.6, abs(q.x))));
     }
     q /= radius;
-    if (length(q) < 1.0) {
-        vec3 glass = mod(id, 2.0) < 1.0 ? vec3(0.92, 0.1, 0.19) : vec3(0.05, 0.67, 0.54);
+    float dist = length(q);
+    vec3 glass = mod(id, 2.0) < 1.0 ? vec3(0.92, 0.1, 0.19) : vec3(0.05, 0.67, 0.54);
+    float light = 0.85 + 0.15 * sin(t * (1.4 + r) + 23.0 * r);
+    // Taper the halo before the edge of the ornament's swinging space.
+    float bloom = exp(-0.64 * dist * dist) * (1.0 - smoothstep(12.0, 20.0, abs(x)));
+    sky = mix(sky, glass, 0.55 * light * bloom);
+    if (dist < 1.0) {
         float stripe = abs(q.y - 0.16 * cos(10.0 * q.x));
         glass = mix(glass, gold, 0.85 * (1.0 - smoothstep(0.04, 0.15, stripe)));
         vec2 glint = q + vec2(0.36, 0.48);
         glass = mix(glass, vec3(1), exp(-36.0 * dot(glint, glint)));
-        sky = mix(sky, glass, 0.39 - 0.13 * q.y + 0.13 * smoothstep(0.8, 1.0, length(q)));
+        sky = mix(sky, glass, 0.39 - 0.13 * q.y + 0.13 * smoothstep(0.8, 1.0, dist));
+        vec2 lamp = q + vec2(0, 0.17);
+        float core = dot(lamp, lamp);
+        sky = mix(sky, vec3(1, 0.94, 0.7), light * (0.58 * exp(-22.0 * core) + 0.42 * exp(-4.0 * core)));
     }
     return sky;
 }
@@ -88,7 +96,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     vec3 frost = mix(vec3(0.86, 0.95, 1), vec3(0.13, 0.39, 0.64), day);
     vec3 sky = mix(iBackgroundColor, frost, snow * mix(0.35, 1.0, smoothstep(0.0, 38.0, uv.y)));
     vec2 top = vec2(uv.x, iResolution.y / scale - uv.y);
-    if (top.y < 56.0)
+    if (top.y < 94.0)
         sky = garland(sky, top, t, wind(t) - wind(t - 0.35));
     vec3 art = pow((sky + 0.055) / 1.055, vec3(2.4));
     fragColor = vec4(mix(src.rgb, art * src.a, strength * blank), src.a);
