@@ -68,73 +68,11 @@ vec3 cottage(vec3 sky, vec2 p, float r)
     return sky;
 }
 
-vec4 terminalPixel(vec2 coord)
-{
-    return texture(iChannel0, clamp(coord, vec2(0.5), iResolution.xy - 0.5) / iResolution.xy);
-}
-
-bool isBackground(vec2 coord, vec3 bg)
-{
-    vec4 pixel = terminalPixel(coord);
-    return length(pixel.rgb - bg * pixel.a) <= 0.006;
-}
-
-bool thinStroke(vec2 coord, vec3 bg)
-{
-    // A narrow stroke returns to background on both sides along at least
-    // one axis. A solid panel edge only returns to background on one side.
-    vec2 span = vec2(4.0, 0.0);
-    return (isBackground(coord - span, bg) && isBackground(coord + span, bg))
-        || (isBackground(coord - span.yx, bg) && isBackground(coord + span.yx, bg));
-}
-
-vec3 readableText(vec2 coord, vec4 src, vec3 bg, vec3 art, float day)
-{
-    const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-    vec3 base = bg * src.a;
-    vec3 stroke = src.rgb - base;
-    float delta = length(stroke);
-    float blank = 1.0 - smoothstep(0.006, 0.08, delta);
-    vec3 color = mix(src.rgb, art * src.a, blank);
-    // Estimate stroke brightness from its core, not its antialiased fringe.
-    float peak = abs(dot(stroke, luma));
-    float ink = 0.0;
-    float text = dot(bg, luma);
-    for (int y = -2; y <= 2; ++y) {
-        for (int x = -2; x <= 2; ++x) {
-            vec2 d = vec2(x, y);
-            vec2 tap = coord + d;
-            vec4 sampleColor = terminalPixel(tap);
-            vec3 diff = sampleColor.rgb - bg * sampleColor.a;
-            float amount = smoothstep(0.006, 0.08, length(diff));
-            if (amount == 0.0 || !thinStroke(tap, bg))
-                continue;
-            float brightness = dot(sampleColor.rgb, luma) / max(sampleColor.a, 0.001);
-            if (dot(d, d) <= 2.0)
-                peak = max(peak, abs(dot(diff, luma)));
-            text = day < 0.5 ? max(text, brightness) : min(text, brightness);
-            ink += amount * exp(-0.32 * dot(d, d));
-        }
-    }
-    // Fade scenery toward the terminal background where it competes with text.
-    float scene = dot(art, luma);
-    float contrast = mix((text + 0.05) / (scene + 0.05), (scene + 0.05) / (text + 0.05), day);
-    float fade = (1.0 - exp(-0.8 * ink)) * (1.0 - smoothstep(3.0, 5.0, contrast));
-    color = mix(color, src.rgb, fade);
-
-    // Lift dim strokes toward white on dark themes (black on light themes).
-    // Scale the correction by coverage to keep the edges antialiased.
-    float target = mix(0.36, 0.84, day);
-    float coverage = abs(dot(stroke, luma)) / max(peak, 0.04);
-    float boost = max(target - peak, 0.0) / max(1.0 - peak, 0.01);
-    vec3 lifted = mix(color, vec3((1.0 - day) * src.a), boost * coverage);
-    return mix(color, lifted, smoothstep(0.0, 0.8, ink));
-}
-
 void mainImage(out vec4 fragColor, in vec2 fragCoord)
 {
     vec4 src = texture(iChannel0, fragCoord / iResolution.xy);
     vec3 bg = pow((iBackgroundColor + 0.055) / 1.055, vec3(2.4));
+    float blank = 1.0 - smoothstep(0.006, 0.08, length(src.rgb - bg * src.a));
     float scale = max(1.0, min(iResolution.y, iResolution.x) / 250.0);
     vec2 uv = fragCoord / scale;
     vec2 p = floor(uv);
@@ -177,6 +115,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float snow = 0.36 * snowfall(uv, 17.0, t * 6.0) + 0.59 * snowfall(uv + 43.0, 31.0, t * 13.0);
     sky = mix(sky, frost, snow);
     vec3 art = pow((sky + 0.055) / 1.055, vec3(2.4));
-    vec3 color = readableText(fragCoord, src, bg, art, day);
-    fragColor = vec4(mix(src.rgb, color, strength), src.a);
+    fragColor = vec4(mix(src.rgb, art * src.a, strength * blank), src.a);
 }
