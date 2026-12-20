@@ -30,7 +30,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     map = route(map, iPalette[3], vec2(-p.x - 192.0, p.y), 12.0 + 4.0 * t);
     map = route(map, iPalette[5], vec2(p.y + 128.0, p.x - 128.0), 70.0 - 5.5 * t);
     vec3 bg = pow((iBackgroundColor + 0.055) / 1.055, vec3(2.4));
-    float blank = 1.0 - smoothstep(0.006, 0.08, length(src.rgb - bg * src.a));
+    float blank = 1.0 - smoothstep(0.06, 0.09, length(sqrt(src.rgb) - sqrt(bg * src.a)));
     vec3 art = pow((map + 0.055) / 1.055, vec3(2.4));
     fragColor = vec4(mix(src.rgb, art * src.a, strength * blank), src.a);
 }

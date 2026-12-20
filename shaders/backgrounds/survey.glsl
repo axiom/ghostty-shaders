@@ -18,7 +18,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
 
     // Convert the sRGB theme to the framebuffer's linear light.
     vec3 bg = pow((iBackgroundColor + 0.055) / 1.055, vec3(2.4));
-    float paper = 1.0 - smoothstep(0.006, 0.08, length(src.rgb - bg * src.a));
+    float paper = 1.0 - smoothstep(0.06, 0.09, length(sqrt(src.rgb) - sqrt(bg * src.a)));
     vec3 pen = mix(iForegroundColor, iPalette[6], 0.55);
     float amount = line * (0.063 + 0.045 * indexLine) + 0.18 * mark;
     vec3 map = mix(iBackgroundColor, pen, amount);

@@ -27,7 +27,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float motif = 1.0 - smoothstep(-0.7 / tile, 0.7 / tile, edge);
     vec3 quilt = mix(iBackgroundColor, dye, 0.025 + 0.09 * motif);
     vec3 bg = pow((iBackgroundColor + 0.055) / 1.055, vec3(2.4));
-    float blank = 1.0 - smoothstep(0.006, 0.08, length(src.rgb - bg * src.a));
+    float blank = 1.0 - smoothstep(0.06, 0.09, length(sqrt(src.rgb) - sqrt(bg * src.a)));
     vec3 art = pow((quilt + 0.055) / 1.055, vec3(2.4));
     fragColor = vec4(mix(src.rgb, art * src.a, strength * blank), src.a);
 }
