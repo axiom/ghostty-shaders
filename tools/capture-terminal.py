@@ -86,6 +86,20 @@ def screenshot(path):
     )
 
 
+def wait_for_render():
+    # Software GL can take seconds to draw the first frame when builds run in parallel.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        screenshot(shot)
+        colors = subprocess.check_output(
+            [os.environ["MAGICK_BIN"], "identify", "-format", "%k", str(shot)],
+            text=True,
+        )
+        if int(colors) >= 4:
+            return
+        time.sleep(0.25)
+
+
 def jump():
     print("\033[12;48H", end="", flush=True)
     time.sleep(float(os.environ["TRAIL_DELAY"]))
@@ -95,6 +109,7 @@ def jump():
 shot = Path(os.environ["SHOT"])
 mode = os.environ["CAPTURE_MODE"]
 print("\r\n".join(lines) + "\033[19;4H", end="", flush=True)
+wait_for_render()
 time.sleep(0.8)
 if mode == "video":
     duration = 3
