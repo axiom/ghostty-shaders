@@ -98,7 +98,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
 {
     vec4 src = texture(iChannel0, fragCoord / iResolution.xy);
     vec3 bg = pow((iBackgroundColor + 0.055) / 1.055, vec3(2.4));
-    float blank = 1.0 - smoothstep(0.006, 0.08, length(src.rgb - bg * src.a));
+    float blank = 1.0 - smoothstep(0.06, 0.09, length(sqrt(src.rgb) - sqrt(bg * src.a)));
     // Estimate row height from the cursor, using width for an underline cursor.
     float cellHeight = iCurrentCursor.w < 0.5 * iCurrentCursor.z ? 2.0 * iCurrentCursor.z : iCurrentCursor.w;
     float cap = 50.0 * (cellHeight > 0.0 ? cellHeight : 22.0);

@@ -25,6 +25,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     // Theme colors are sRGB; Ghostty samples the framebuffer in linear light.
     vec3 bg = pow((iBackgroundColor + 0.055) / 1.055, vec3(2.4));
     vec3 linearScene = pow((scene + 0.055) / 1.055, vec3(2.4));
-    float blank = 1.0 - smoothstep(0.006, 0.08, length(src.rgb - bg * src.a));
+    float blank = 1.0 - smoothstep(0.06, 0.09, length(sqrt(src.rgb) - sqrt(bg * src.a)));
     fragColor = vec4(mix(src.rgb, linearScene * src.a, blank * strength), src.a);
 }

@@ -32,7 +32,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float pulse = (0.55 + 0.45 * sin(t * 1.7)) * (1.0 - smoothstep(90.0, 310.0, p.y));
     forest = mix(forest, iPalette[3], pulse * (0.42 * exp(-d * 0.51) + 0.12 * exp(-d * 0.022)));
     vec3 bg = pow((iBackgroundColor + 0.055) / 1.055, vec3(2.4));
-    float blank = 1.0 - smoothstep(0.006, 0.08, length(src.rgb - bg * src.a));
+    float blank = 1.0 - smoothstep(0.06, 0.09, length(sqrt(src.rgb) - sqrt(bg * src.a)));
     vec3 art = pow((forest + 0.055) / 1.055, vec3(2.4));
     fragColor = vec4(mix(src.rgb, art * src.a, strength * blank), src.a);
 }
